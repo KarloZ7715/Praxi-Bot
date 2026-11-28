@@ -187,13 +187,15 @@ job names are unchanged, `Build & Test (windows-latest, tests 2/2)` is new, and
 `Real-app smoke (windows-latest)` does not appear on UI-only pull requests (`ci-result` accepts a
 skipped job, a branch rule that lists the job names itself would wait for it forever).
 
-**Windows ARM64 (experimental).** `.github/workflows/windows-arm64.yml` builds and tests `cli`
-and `desktop` and runs Clippy on `windows-11-arm`, using the default features and the
+**Windows ARM64 (experimental).** CI calls `.github/workflows/windows-arm64.yml` to build and
+test `cli` and `desktop` and run Clippy on `windows-11-arm`, using the default features and the
 `aarch64-pc-windows-msvc` target. It stays outside `ci-result` until the runner is stable (#177).
-Windows Installer also builds `praxi-bot-windows-arm64-installer`: an NSIS artifact with silent
-install and uninstall checks for both install modes. The smoke test checks the ARM64 architecture
+Windows Installer uses its packaging mode to build `praxi-bot-windows-arm64-installer`, with
+release builds and silent install and uninstall checks for both install modes. It skips the debug
+tests and Clippy. The smoke test checks the ARM64 architecture
 and hashes of the installed app and daemon, and runs `bot --version`. NSIS itself runs through
-x86 emulation. ARM64 release publishing and the update feed are follow-up work.
+x86 emulation. ARM64 runs on installer PRs, manual runs and the weekly schedule, and skips tag
+pushes so it cannot delay the x64 update feed. ARM64 publishing is follow-up work.
 
 Run `python -B -m unittest discover -s scripts/tests -p test_windows_arm64.py -v` for the local
 architecture, workflow and simulated installer tests. `scripts/installer/smoke-arm64.ps1` needs

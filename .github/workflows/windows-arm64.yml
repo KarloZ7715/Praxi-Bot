@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       bundle:
-        description: Build and smoke-test an NSIS artifact after the tests
+        description: Build and check NSIS instead of running the debug tests and Clippy
         type: boolean
         default: false
 
@@ -59,14 +59,15 @@ jobs:
           key: windows-arm64-${{ inputs.bundle && 'nsis' || 'tests' }}
           cache-on-failure: true
 
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
       - name: Build frontend
-        run: |
-          pnpm install --frozen-lockfile
-          if ($LASTEXITCODE -ne 0) { throw "pnpm install failed" }
-          pnpm --dir apps/desktop/ui build
-          if ($LASTEXITCODE -ne 0) { throw "UI build failed" }
+        if: ${{ !inputs.bundle }}
+        run: pnpm --dir apps/desktop/ui build
 
       - name: Build and stage debug sidecar
+        if: ${{ !inputs.bundle }}
         run: |
           cargo build --locked -p cli --target $env:ARM_TARGET
           if ($LASTEXITCODE -ne 0) { throw "ARM64 daemon build failed" }
@@ -76,9 +77,11 @@ jobs:
           Copy-Item -LiteralPath "target/$env:ARM_TARGET/debug/bot.exe" "apps/desktop/binaries/bot-$env:ARM_TARGET.exe" -Force
 
       - name: Test CLI and desktop natively
+        if: ${{ !inputs.bundle }}
         run: cargo test --locked -p cli -p desktop --target $env:ARM_TARGET
 
       - name: Clippy for CLI and desktop
+        if: ${{ !inputs.bundle }}
         run: cargo clippy --locked -p cli -p desktop --all-targets --target $env:ARM_TARGET -- -D warnings
 
       - name: Build and stage release sidecar
@@ -86,6 +89,7 @@ jobs:
         run: |
           cargo build --release --locked -p cli --target $env:ARM_TARGET
           if ($LASTEXITCODE -ne 0) { throw "ARM64 release daemon build failed" }
+          New-Item -ItemType Directory -Force apps/desktop/binaries | Out-Null
           Copy-Item -LiteralPath "target/$env:ARM_TARGET/release/bot.exe" "apps/desktop/binaries/bot-$env:ARM_TARGET.exe" -Force
 
       - name: Build ARM64 NSIS installer

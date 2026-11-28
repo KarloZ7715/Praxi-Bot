@@ -34,9 +34,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Keep the x64 release jobs independent of this experimental ARM64 build (#177).
+  # Update feed waits for this workflow; tagged releases must not wait for experimental ARM64.
   windows-arm64:
     name: ARM64 NSIS (experimental)
+    if: github.event_name != 'push' || github.ref_type != 'tag'
     permissions:
       contents: read
     uses: ./.github/workflows/windows-arm64.yml

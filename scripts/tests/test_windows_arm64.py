@@ -110,6 +110,23 @@ class ArmWorkflowPolicy(unittest.TestCase):
         self.assertIn("if: inputs.bundle && !cancelled() && steps.bundle.outcome == 'success'", upload)
         self.assertIn("cache-on-failure: true", self.workflow)
 
+    def test_tag_releases_do_not_wait_for_experimental_arm(self):
+        self.assertIn("if: github.event_name != 'push' || github.ref_type != 'tag'",
+                      self.installer["windows-arm64"])
+
+    def test_tests_and_packaging_run_in_separate_modes(self):
+        steps = dict(re.findall(r"(?ms)^      - name: ([^\n]+)\n(.*?)(?=^      - name: |\Z)", self.workflow))
+        for name in ("Build frontend", "Build and stage debug sidecar", "Test CLI and desktop natively",
+                     "Clippy for CLI and desktop"):
+            self.assertIn("if: ${{ !inputs.bundle }}", steps[name], name)
+        for name in ("Build and stage release sidecar", "Build ARM64 NSIS installer",
+                     "Check installed ARM64 executables and removal"):
+            self.assertIn("if: inputs.bundle", steps[name], name)
+        self.assertNotIn("if:", steps["Install dependencies"])
+        for name in ("Build and stage debug sidecar", "Build and stage release sidecar"):
+            self.assertLess(steps[name].index("New-Item -ItemType Directory -Force apps/desktop/binaries"),
+                            steps[name].index("Copy-Item"), name)
+
 
 @unittest.skipUnless(shutil.which("pwsh"), "PowerShell is needed for the simulated installer")
 class InstallerSmoke(unittest.TestCase):
