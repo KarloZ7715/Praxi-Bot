@@ -58,6 +58,7 @@ jobs:
         with:
           key: windows-arm64-${{ inputs.bundle && 'nsis' || 'tests' }}
           cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
